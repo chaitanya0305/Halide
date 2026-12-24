@@ -186,6 +186,24 @@ int main(int argc, char **argv) {
                                     0, 65535, 0, 1,
                                     "<uint32_t, uint16_t> weight test");
 
+    // Weights wider than the values must not lose precision.
+    check_range<uint8_t, uint16_t>(0, 16, 0, 17,
+                                   0, 16, 0, 17,
+                                   0, 4096, 7, 16,
+                                   "<uint8_t, uint16_t> weight test");
+    check_range<int8_t, uint16_t>(0, 16, -128, 17,
+                                  0, 16, -128, 17,
+                                  0, 4096, 7, 16,
+                                  "<int8_t, uint16_t> weight test");
+    check_range<uint8_t, uint32_t>(0, 16, 0, 17,
+                                   0, 16, 0, 17,
+                                   0, 4096, 12345, 1048573,
+                                   "<uint8_t, uint32_t> weight test");
+    check_range<uint16_t, uint32_t>(0, 16, 0, 4369,
+                                    0, 16, 0, 4369,
+                                    0, 4096, 12345, 1048573,
+                                    "<uint16_t, uint32_t> weight test");
+
     // Verify float weights with integer values
     check_range<uint16_t, float>(0, 1, 0, 1,
                                  65535, 1, 0, 1,

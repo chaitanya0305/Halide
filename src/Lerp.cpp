@@ -40,6 +40,22 @@ Expr lower_lerp(Type final_type, Expr zero_val, Expr one_val, const Expr &weight
         one_val = Cast::make(computation_type, one_val) - bias_value;
     }
 
+    // An unsigned integer weight that is wider than the values carries more
+    // precision than the computation type can hold. Rescaling it down to the
+    // computation type (as the generic path below does) truncates it, so the
+    // result can be off by more than the exact rounding we promise. Instead,
+    // zero-extend the (now unsigned) values to the weight's width, do the lerp
+    // at that width, and narrow the result afterwards; it always fits.
+    const Type narrow_computation_type = computation_type;
+    if (computation_type.is_uint() && !computation_type.is_bool() &&
+        weight.type().is_uint() &&
+        weight.type().bits() > computation_type.bits() &&
+        weight.type().bits() <= 32) {
+        computation_type = computation_type.with_bits(weight.type().bits());
+        zero_val = Cast::make(computation_type, zero_val);
+        one_val = Cast::make(computation_type, one_val);
+    }
+
     if (result_type.is_bool()) {
         Expr half_weight;
         if (weight.type().is_float()) {
@@ -170,6 +186,10 @@ Expr lower_lerp(Type final_type, Expr zero_val, Expr one_val, const Expr &weight
                 // we're going to widen, because out-of-range floats can produce
                 // out-of-range outputs.
                 result = Cast::make(computation_type, result);
+            }
+
+            if (computation_type != narrow_computation_type) {
+                result = Cast::make(narrow_computation_type, result);
             }
         }
 
