@@ -188,6 +188,20 @@ def test_float16():
     hl_img = hl.Buffer(array_in)
     np.array(hl_img, copy=False)
 
+    values = np.array([0.5, -1.25, 65504.0], dtype=np.float16)
+    buf = hl.Buffer(values)
+    assert buf.type() == hl.Float(16)
+    for i, v in enumerate(values):
+        assert buf[i] == float(v)
+        assert buf[[i]] == float(v)
+    assert isinstance(buf[0], float)
+
+    buf[1] = 3.75
+    assert values[1] == np.float16(3.75)
+    assert buf[1] == 3.75
+
+    assert hl.evaluate(hl.cast(hl.Float(16), 1.5)) == 1.5
+
 
 # TODO: https://github.com/halide/Halide/issues/6849
 # def test_bfloat16():

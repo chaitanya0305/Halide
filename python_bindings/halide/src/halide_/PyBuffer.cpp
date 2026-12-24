@@ -73,6 +73,17 @@ inline float16_t value_cast<float16_t>(const py::object &value) {
 //     return bfloat16_t(py::cast<double>(value));
 // }
 
+// nanobind has no type caster for float16_t, so return it as a Python float.
+template<typename T>
+inline py::object value_to_python(const T &value) {
+    return py::cast(value);
+}
+
+template<>
+inline py::object value_to_python<float16_t>(const float16_t &value) {
+    return py::float_(static_cast<double>(value));
+}
+
 void call_fill(Buffer<> &b, const py::object &value) {
 
 #define HANDLE_BUFFER_TYPE(TYPE)                    \
@@ -199,7 +210,7 @@ py::object buffer_getitem_operator(Buffer<> &buf, const std::vector<int> &pos) {
 
 #define HANDLE_BUFFER_TYPE(TYPE)       \
     if (buf.type() == type_of<TYPE>()) \
-        return py::cast(buf.as<TYPE>()(pos.data()));
+        return value_to_python(buf.as<TYPE>()(pos.data()));
 
     HANDLE_BUFFER_TYPE(bool)
     HANDLE_BUFFER_TYPE(uint8_t)
@@ -229,7 +240,7 @@ py::object buffer_setitem_operator(Buffer<> &buf, const std::vector<int> &pos, c
 
 #define HANDLE_BUFFER_TYPE(TYPE)       \
     if (buf.type() == type_of<TYPE>()) \
-        return py::cast(buf.as<TYPE>()(pos.data()) = value_cast<TYPE>(value));
+        return value_to_python(buf.as<TYPE>()(pos.data()) = value_cast<TYPE>(value));
 
     HANDLE_BUFFER_TYPE(bool)
     HANDLE_BUFFER_TYPE(uint8_t)
